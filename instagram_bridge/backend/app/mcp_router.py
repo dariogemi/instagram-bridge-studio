@@ -80,14 +80,30 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     },
     {
         "name": "instagram_create_post_draft",
-        "description": "Create a new Instagram post/reel draft with caption and public media URL in the approval queue.",
+        "description": "Create a new Instagram post, reel, or story draft with caption and public media URL in the approval queue.",
         "inputSchema": {
             "type": "object",
-            "required": ["caption", "media_url"],
+            "required": ["media_url"],
             "properties": {
-                "caption": {"type": "string", "description": "Post caption and hashtags"},
+                "caption": {"type": "string", "description": "Post caption and hashtags (ignored for STORIES)"},
                 "media_url": {"type": "string", "description": "Public HTTPS URL of image or video"},
-                "media_type": {"type": "string", "enum": ["IMAGE", "REELS"], "default": "IMAGE"},
+                "media_type": {"type": "string", "enum": ["IMAGE", "REELS", "STORIES"], "default": "IMAGE"},
+            },
+        },
+    },
+    {
+        "name": "instagram_publish_story_card",
+        "description": "Render a 1080x1920 vertical Story card image from title and body text and either publish it immediately as an Instagram Story (publish_now=true) or create a pending Story draft (publish_now=false).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["title", "body"],
+            "properties": {
+                "title": {"type": "string", "description": "Headline on the Story card"},
+                "body": {"type": "string", "description": "Main body text on the Story card"},
+                "subtitle": {"type": "string", "description": "Small uppercase label above the title (defaults to today's date)"},
+                "footer": {"type": "string", "description": "Bottom signature (defaults to @username)"},
+                "theme": {"type": "string", "enum": ["cosmic", "sunset", "emerald", "obsidian"], "default": "cosmic"},
+                "publish_now": {"type": "boolean", "default": False},
             },
         },
     },

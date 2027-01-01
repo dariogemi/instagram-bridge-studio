@@ -244,3 +244,27 @@ def test_media_upload_and_api_key_guard(tmp_path: Path) -> None:
         fetched = client.get(rel_url)
         assert fetched.status_code == 200
         assert fetched.content == b"\xff\xd8\xff\xe0test"
+
+
+def test_render_story_card_and_publish(tmp_path: Path) -> None:
+    client, fake_meta = _make_client(tmp_path)
+    with client:
+        client.put("/api/settings", json={"access_token": "EAA_TEST", "ig_user_id": "17841400373860721"})
+        res = client.post(
+            "/api/media/render-card",
+            json={
+                "title": "Horoscopo de Tauro",
+                "body": "Dia ideal para avanzar con proyectos creativos.",
+                "subtitle": "HOROSCOPO DEL DIA",
+                "theme": "cosmic",
+                "publish_now": True,
+            },
+        )
+        assert res.status_code == 200
+        data = res.json()
+        assert data["published"]["status"] == "sent"
+        assert len(fake_meta.published) == 1
+        assert fake_meta.published[0]["media_type"] == "STORIES"
+        img_resp = client.get(data["relative_url"])
+        assert img_resp.status_code == 200
+        assert img_resp.content[:2] == b"\xff\xd8"

@@ -123,3 +123,26 @@ class InstagramStudioClient:
                 "media_type": media_type,
             },
         )
+
+    async def render_story_card(
+        self,
+        *,
+        title: str,
+        body: str,
+        subtitle: str = "",
+        footer: str = "",
+        theme: str = "cosmic",
+        publish_now: bool = False,
+    ) -> dict[str, Any]:
+        return await self._request(
+            "POST",
+            "/api/media/render-card",
+            json_body={
+                "title": title,
+                "body": body,
+                "subtitle": subtitle,
+                "footer": footer,
+                "theme": theme,
+                "publish_now": publish_now,
+            },
+        )

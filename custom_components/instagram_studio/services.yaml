@@ -60,6 +60,7 @@ create_post_draft:
           options:
             - IMAGE
             - REELS
+            - STORIES
 
 approve_draft:
   name: Approve draft
@@ -139,6 +140,7 @@ publish_post:
           options:
             - IMAGE
             - REELS
+            - STORIES
 
 list_recent_dms:
   name: List recent DMs
@@ -200,6 +202,45 @@ list_drafts:
             - sent
             - rejected
             - failed
+
+publish_story_card:
+  name: Publish Story card (9:16)
+  description: Render a 1080x1920 vertical Story card image from title + body text and publish it as an Instagram Story (or stage it when publish_now is false).
+  fields:
+    title:
+      name: Title
+      required: true
+      selector:
+        text:
+    body:
+      name: Body text
+      required: true
+      selector:
+        text:
+          multiline: true
+    subtitle:
+      name: Subtitle (top label)
+      selector:
+        text:
+    footer:
+      name: Footer signature
+      selector:
+        text:
+    theme:
+      name: Visual theme
+      default: cosmic
+      selector:
+        select:
+          options:
+            - cosmic
+            - sunset
+            - emerald
+            - obsidian
+    publish_now:
+      name: Publish immediately to Stories
+      default: true
+      selector:
+        boolean:
 
 sync_profile:
   name: Sync profile

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Added native **Instagram Stories (`STORIES`)** publishing support across Meta client, Ingress UI, HACS services, and MCP tools.
+- Added built-in **1080x1920 (9:16) Story Card Renderer** (`POST /api/media/render-card`, `instagram_studio.publish_story_card`, and MCP `instagram_publish_story_card`) with 4 visual themes (`cosmic`, `sunset`, `emerald`, `obsidian`).
+
 ## 0.1.1
 
 - Added full support for Meta's **Unified Login System User Access Tokens (`EAA...`)** via `graph.facebook.com/v22.0` alongside `IGAA...` tokens (`graph.instagram.com/v22.0`).

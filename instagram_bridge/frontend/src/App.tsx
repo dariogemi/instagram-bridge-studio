@@ -54,7 +54,7 @@ export default function App() {
 
   // Publisher form
   const [pubMediaUrl, setPubMediaUrl] = useState("");
-  const [pubMediaType, setPubMediaType] = useState<"IMAGE" | "REELS">("IMAGE");
+  const [pubMediaType, setPubMediaType] = useState<"IMAGE" | "REELS" | "STORIES">("IMAGE");
   const [pubCaption, setPubCaption] = useState("");
 
   // Quick reply modal state
@@ -743,11 +743,12 @@ export default function App() {
               </label>
               <select
                 value={pubMediaType}
-                onChange={(e) => setPubMediaType(e.target.value as "IMAGE" | "REELS")}
+                onChange={(e) => setPubMediaType(e.target.value as "IMAGE" | "REELS" | "STORIES")}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs"
               >
                 <option value="IMAGE">Foto (IMAGE)</option>
                 <option value="REELS">Video / Reel (REELS)</option>
+                <option value="STORIES">Historia (STORIES)</option>
               </select>
             </div>
 

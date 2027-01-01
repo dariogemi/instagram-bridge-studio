@@ -29,6 +29,7 @@ from .meta_client import (
     is_fb_unified_token,
     verify_webhook_signature,
 )
+from .story_card import render_story_card
 
 logger = logging.getLogger("instagram_studio")
 
@@ -49,7 +50,7 @@ class DraftCreate(BaseModel):
     target_label: str = ""
     text: str = ""
     media_url: str = ""
-    media_type: str = Field("IMAGE", pattern="^(IMAGE|REELS)$")
+    media_type: str = Field("IMAGE", pattern="^(IMAGE|REELS|STORIES)$")
     source: str = "ai"
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -57,7 +58,7 @@ class DraftCreate(BaseModel):
 class DraftPatch(BaseModel):
     text: str | None = None
     media_url: str | None = None
-    media_type: str | None = Field(default=None, pattern="^(IMAGE|REELS)$")
+    media_type: str | None = Field(default=None, pattern="^(IMAGE|REELS|STORIES)$")
 
 
 class DirectDMRequest(BaseModel):
@@ -74,7 +75,16 @@ class DirectCommentReplyRequest(BaseModel):
 class DirectPublishRequest(BaseModel):
     media_url: str
     caption: str = ""
-    media_type: str = Field("IMAGE", pattern="^(IMAGE|REELS)$")
+    media_type: str = Field("IMAGE", pattern="^(IMAGE|REELS|STORIES)$")
+
+
+class StoryCardRequest(BaseModel):
+    title: str
+    body: str
+    subtitle: str = ""
+    footer: str = ""
+    theme: str = Field("cosmic", pattern="^(cosmic|sunset|emerald|obsidian)$")
+    publish_now: bool = False
 
 
 class StatusPatch(BaseModel):
@@ -683,6 +693,52 @@ def create_app(
             "expires_at": record["expires_at"],
         }
 
+    @app.post("/api/media/render-card")
+    async def render_card_endpoint(body: StoryCardRequest) -> dict[str, Any]:
+        token = secrets.token_urlsafe(18)
+        filename = f"story_{token[:8]}.jpg"
+        dest = cfg.media_dir / f"{token}_{filename}"
+        footer = body.footer.strip()
+        if not footer:
+            uname = db.get_setting("ig_username")
+            footer = f"@{uname}" if uname else ""
+        render_story_card(
+            title=body.title,
+            body=body.body,
+            subtitle=body.subtitle,
+            footer=footer,
+            theme=body.theme,
+            output_path=dest,
+        )
+        record = db.add_staged_media(
+            token=token,
+            filename=filename,
+            content_type="image/jpeg",
+            file_path=str(dest),
+        )
+        public_url = _public_base_url()
+        rel_path = f"/public/media/{token}/{filename}"
+        full_url = f"{public_url}{rel_path}" if public_url else rel_path
+
+        result: dict[str, Any] = {
+            "token": token,
+            "filename": filename,
+            "relative_url": rel_path,
+            "public_url": full_url,
+            "expires_at": record["expires_at"],
+        }
+        if body.publish_now:
+            draft = db.create_draft(
+                kind="post",
+                text=f"{body.title}\n{body.body}".strip(),
+                media_url=full_url,
+                media_type="STORIES",
+                source="story_card",
+            )
+            published = await _execute_draft(draft)
+            result["published"] = published
+        return result
+
     @app.get("/public/media/{token}/{filename}")
     async def serve_staged_media(token: str, filename: str) -> FileResponse:
         rec = db.get_staged_media(token)
@@ -748,12 +804,36 @@ def create_app(
             return await create_draft(
                 DraftCreate(
                     kind="post",
-                    text=str(args["caption"]),
+                    text=str(args.get("caption", "")),
                     media_url=str(args["media_url"]),
                     media_type=str(args.get("media_type", "IMAGE")).upper(),
                     source="mcp",
                 )
             )
+        if name == "instagram_publish_story_card":
+            publish_now = bool(args.get("publish_now", False))
+            card = await render_card_endpoint(
+                StoryCardRequest(
+                    title=str(args["title"]),
+                    body=str(args["body"]),
+                    subtitle=str(args.get("subtitle", "")),
+                    footer=str(args.get("footer", "")),
+                    theme=str(args.get("theme", "cosmic")).lower(),
+                    publish_now=publish_now,
+                )
+            )
+            if not publish_now:
+                draft = await create_draft(
+                    DraftCreate(
+                        kind="post",
+                        text=f"{args['title']}\n{args['body']}".strip(),
+                        media_url=card["public_url"],
+                        media_type="STORIES",
+                        source="mcp",
+                    )
+                )
+                card["draft"] = draft
+            return card
         if name == "instagram_approve_draft":
             return await approve_draft(int(args["draft_id"]))
         if name == "instagram_reject_draft":

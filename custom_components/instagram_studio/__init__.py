@@ -178,6 +178,22 @@ def _async_register_services(hass: HomeAssistant) -> None:
             status=call.data.get("status"),
         )
 
+    async def handle_publish_story_card(call: ServiceCall) -> ServiceResponse:
+        coord = _get_coordinator(hass)
+        try:
+            res = await coord.client.render_story_card(
+                title=call.data["title"],
+                body=call.data["body"],
+                subtitle=call.data.get("subtitle", ""),
+                footer=call.data.get("footer", ""),
+                theme=call.data.get("theme", "cosmic"),
+                publish_now=bool(call.data.get("publish_now", True)),
+            )
+        except InstagramStudioAPIError as err:
+            raise HomeAssistantError(str(err)) from err
+        await coord.async_request_refresh()
+        return res
+
     async def handle_sync_profile(_call: ServiceCall) -> None:
         coord = _get_coordinator(hass)
         await coord.client.sync_profile()
@@ -219,7 +235,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
             {
                 vol.Required("media_url"): cv.string,
                 vol.Optional("caption", default=""): cv.string,
-                vol.Optional("media_type", default="IMAGE"): vol.In(["IMAGE", "REELS"]),
+                vol.Optional("media_type", default="IMAGE"): vol.In(["IMAGE", "REELS", "STORIES"]),
                 vol.Optional("source", default="ha_ai"): cv.string,
             }
         ),
@@ -272,7 +288,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
             {
                 vol.Required("media_url"): cv.string,
                 vol.Optional("caption", default=""): cv.string,
-                vol.Optional("media_type", default="IMAGE"): vol.In(["IMAGE", "REELS"]),
+                vol.Optional("media_type", default="IMAGE"): vol.In(["IMAGE", "REELS", "STORIES"]),
             }
         ),
         supports_response=SupportsResponse.OPTIONAL,
@@ -312,5 +328,21 @@ def _async_register_services(hass: HomeAssistant) -> None:
             }
         ),
         supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "publish_story_card",
+        handle_publish_story_card,
+        schema=vol.Schema(
+            {
+                vol.Required("title"): cv.string,
+                vol.Required("body"): cv.string,
+                vol.Optional("subtitle", default=""): cv.string,
+                vol.Optional("footer", default=""): cv.string,
+                vol.Optional("theme", default="cosmic"): vol.In(["cosmic", "sunset", "emerald", "obsidian"]),
+                vol.Optional("publish_now", default=True): cv.boolean,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(DOMAIN, "sync_profile", handle_sync_profile)

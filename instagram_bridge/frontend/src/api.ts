@@ -41,7 +41,7 @@ export interface DraftItem {
   target_label: string;
   text: string;
   media_url: string;
-  media_type: "IMAGE" | "REELS";
+  media_type: "IMAGE" | "REELS" | "STORIES";
   source: string;
   status: "pending" | "sent" | "rejected" | "failed";
   external_result_id: string;

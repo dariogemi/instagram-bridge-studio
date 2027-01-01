@@ -264,12 +264,23 @@ class MetaInstagramClient:
     ) -> dict[str, Any]:
         base = graph_base_for_token(access_token)
         kind = media_type.upper()
-        payload: dict[str, Any] = {"caption": caption}
+        payload: dict[str, Any] = {}
+        is_video = any(media_url.lower().split("?")[0].endswith(ext) for ext in (".mp4", ".mov"))
         if kind == "REELS":
             payload["media_type"] = "REELS"
             payload["video_url"] = media_url
+            if caption:
+                payload["caption"] = caption
+        elif kind == "STORIES":
+            payload["media_type"] = "STORIES"
+            if is_video:
+                payload["video_url"] = media_url
+            else:
+                payload["image_url"] = media_url
         else:
             payload["image_url"] = media_url
+            if caption:
+                payload["caption"] = caption
 
         container = await self._request(
             "POST",
@@ -281,8 +292,8 @@ class MetaInstagramClient:
         if not creation_id:
             raise MetaAPIError("Container creation_id missing", 400, container)
 
-        # Reels/videos need processing before publish
-        if kind == "REELS":
+        # Reels/videos (and video stories) need processing before publish
+        if kind == "REELS" or (kind == "STORIES" and is_video):
             for _ in range(15):
                 status_resp = await self._request(
                     "GET",
@@ -294,7 +305,7 @@ class MetaInstagramClient:
                     break
                 if code in ("ERROR", "EXPIRED"):
                     raise MetaAPIError(
-                        f"Reel container failed: {status_resp}", 400, status_resp
+                        f"Media container failed: {status_resp}", 400, status_resp
                     )
                 await asyncio.sleep(2)
 
