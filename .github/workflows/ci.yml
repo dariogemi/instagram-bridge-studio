@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: pip install -r instagram_bridge/backend/requirements-dev.txt pyyaml
+      - name: Run pytest
+        working-directory: instagram_bridge/backend
+        run: pytest -v
+      - name: Validate HA manifests & YAML
+        run: |
+          python3 -c "
+          import json, yaml, pathlib
+          json.loads(pathlib.Path('hacs.json').read_text())
+          json.loads(pathlib.Path('custom_components/instagram_studio/manifest.json').read_text())
+          yaml.safe_load(pathlib.Path('repository.yaml').read_text())
+          yaml.safe_load(pathlib.Path('instagram_bridge/config.yaml').read_text())
+          yaml.safe_load(pathlib.Path('custom_components/instagram_studio/services.yaml').read_text())
+          print('All manifests valid!')
+          "
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install & build Ingress UI
+        working-directory: instagram_bridge/frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build

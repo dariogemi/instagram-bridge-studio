@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Conectar con Instagram Bridge Studio",
+        "description": "Ingresá la URL de tu App/Add-on Instagram Bridge Studio.",
+        "data": {
+          "base_url": "URL del Add-on",
+          "api_key": "API Key (opcional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo conectar con el Add-on Instagram Bridge Studio.",
+      "invalid_auth": "API Key inválida."
+    },
+    "abort": {
+      "already_configured": "Esta instancia de Instagram Bridge Studio ya está configurada."
+    }
+  }
+}

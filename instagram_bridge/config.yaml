@@ -1,0 +1,36 @@
+name: Instagram Bridge Studio
+version: "0.1.0"
+slug: instagram_bridge
+description: Self-hosted Instagram Business/Creator bridge for Home Assistant with Ingress Studio UI, Meta webhooks, AI draft approval queue, media staging, and MCP endpoint.
+url: https://github.com/dariogemi/instagram-bridge-studio
+image: ghcr.io/dariogemi/instagram-bridge-studio-{arch}
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8785
+homeassistant_api: true
+panel_icon: mdi:instagram
+panel_title: Instagram Studio
+ports:
+  8785/tcp: 8785
+ports_description:
+  8785/tcp: Direct API, Meta Webhook receiver, and MCP endpoint port
+map:
+  - share:rw
+  - config:ro
+options:
+  log_level: info
+  public_base_url: ""
+  api_key: ""
+  auto_refresh_days_threshold: 15
+  retention_days: 30
+schema:
+  log_level: list(debug|info|warning|error)
+  public_base_url: str?
+  api_key: password?
+  auto_refresh_days_threshold: int(3,45)
+  retention_days: int(1,365)

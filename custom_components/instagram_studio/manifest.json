@@ -1,0 +1,11 @@
+{
+  "domain": "instagram_studio",
+  "name": "Instagram Bridge Studio",
+  "codeowners": ["@dariogemi"],
+  "config_flow": true,
+  "documentation": "https://github.com/dariogemi/instagram-bridge-studio",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/dariogemi/instagram-bridge-studio/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

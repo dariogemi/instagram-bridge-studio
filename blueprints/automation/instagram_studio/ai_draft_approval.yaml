@@ -1,0 +1,141 @@
+blueprint:
+  name: Instagram Studio — AI Draft + Telegram Approval
+  description: >
+    When a new Instagram DM or comment arrives, asks your Home Assistant AI Task
+    entity to draft a friendly reply, saves it to the Instagram Bridge Studio
+    approval queue, and sends you a Telegram message with Approve/Reject buttons.
+  domain: automation
+  input:
+    ai_task_entity:
+      name: AI Task Entity
+      description: Home Assistant ai_task entity (e.g. FreeLLMAPI, OpenRouter, DeepSeek)
+      selector:
+        entity:
+          domain: ai_task
+    telegram_chat_id:
+      name: Telegram Chat ID
+      description: Numeric Telegram chat ID that receives approval requests
+      selector:
+        text:
+    tone_instructions:
+      name: AI Tone & Style Instructions
+      default: "Respondé en español rioplatense, breve, amable y natural, sin sonar robótico."
+      selector:
+        text:
+          multiline: true
+
+mode: queued
+max: 10
+
+trigger:
+  - platform: event
+    event_type: instagram_studio_dm_received
+    id: dm
+  - platform: event
+    event_type: instagram_studio_comment_received
+    id: comment
+  - platform: event
+    event_type: telegram_callback
+    id: tg_callback
+
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: dm
+        sequence:
+          - action: ai_task.generate_data
+            data:
+              entity_id: !input ai_task_entity
+              task_name: "Instagram DM Reply Draft"
+              instructions: >
+                {{ tone_instructions }}
+                Te llegó un mensaje directo (DM) de Instagram:
+                "{{ trigger.event.data.text }}"
+                Redactá únicamente el texto de la respuesta sugerida.
+            response_variable: ai_reply
+          - action: instagram_studio.create_dm_draft
+            data:
+              recipient_id: "{{ trigger.event.data.sender_id }}"
+              recipient_label: "{{ trigger.event.data.sender_id }}"
+              text: "{{ ai_reply.data }}"
+              source: "ha_blueprint_ai"
+            response_variable: draft
+          - action: telegram_bot.send_message
+            data:
+              target: !input telegram_chat_id
+              message: >
+                📩 *Nuevo DM de Instagram*
+                De: `{{ trigger.event.data.sender_id }}`
+                Mensaje: {{ trigger.event.data.text }}
+
+                🤖 *Borrador #{{ draft.id }}:*
+                {{ draft.text }}
+              inline_keyboard:
+                - "✅ Aprobar:/ig_approve_{{ draft.id }}, ❌ Rechazar:/ig_reject_{{ draft.id }}"
+
+      - conditions:
+          - condition: trigger
+            id: comment
+        sequence:
+          - action: ai_task.generate_data
+            data:
+              entity_id: !input ai_task_entity
+              task_name: "Instagram Comment Reply Draft"
+              instructions: >
+                {{ tone_instructions }}
+                @{{ trigger.event.data.author_username }} comentó en tu post de Instagram:
+                "{{ trigger.event.data.text }}"
+                Redactá únicamente el texto breve de la respuesta sugerida.
+            response_variable: ai_reply
+          - action: instagram_studio.create_comment_reply_draft
+            data:
+              comment_id: "{{ trigger.event.data.external_id }}"
+              author_label: "@{{ trigger.event.data.author_username }}"
+              text: "{{ ai_reply.data }}"
+              source: "ha_blueprint_ai"
+            response_variable: draft
+          - action: telegram_bot.send_message
+            data:
+              target: !input telegram_chat_id
+              message: >
+                💬 *Nuevo comentario en Instagram*
+                De: @{{ trigger.event.data.author_username }}
+                Comentario: {{ trigger.event.data.text }}
+
+                🤖 *Borrador #{{ draft.id }}:*
+                {{ draft.text }}
+              inline_keyboard:
+                - "✅ Aprobar:/ig_approve_{{ draft.id }}, ❌ Rechazar:/ig_reject_{{ draft.id }}"
+
+      - conditions:
+          - condition: trigger
+            id: tg_callback
+          - condition: template
+            value_template: "{{ trigger.event.data.data.startswith('/ig_approve_') }}"
+        sequence:
+          - variables:
+              draft_id: "{{ trigger.event.data.data | replace('/ig_approve_', '') | int }}"
+          - action: instagram_studio.approve_draft
+            data:
+              draft_id: "{{ draft_id }}"
+          - action: telegram_bot.answer_callback_query
+            data:
+              callback_query_id: "{{ trigger.event.data.id }}"
+              message: "✅ Borrador #{{ draft_id }} enviado a Instagram"
+
+      - conditions:
+          - condition: trigger
+            id: tg_callback
+          - condition: template
+            value_template: "{{ trigger.event.data.data.startswith('/ig_reject_') }}"
+        sequence:
+          - variables:
+              draft_id: "{{ trigger.event.data.data | replace('/ig_reject_', '') | int }}"
+          - action: instagram_studio.reject_draft
+            data:
+              draft_id: "{{ draft_id }}"
+          - action: telegram_bot.answer_callback_query
+            data:
+              callback_query_id: "{{ trigger.event.data.id }}"
+              message: "❌ Borrador #{{ draft_id }} rechazado"

@@ -1,0 +1,206 @@
+create_dm_draft:
+  name: Create DM draft
+  description: Create an Instagram DM reply draft in the approval queue without sending it yet.
+  fields:
+    recipient_id:
+      name: Recipient ID
+      required: true
+      selector:
+        text:
+    text:
+      name: Reply text
+      required: true
+      selector:
+        text:
+          multiline: true
+    recipient_label:
+      name: Recipient label
+      selector:
+        text:
+
+create_comment_reply_draft:
+  name: Create comment reply draft
+  description: Create an Instagram comment reply draft in the approval queue.
+  fields:
+    comment_id:
+      name: Comment ID
+      required: true
+      selector:
+        text:
+    text:
+      name: Reply text
+      required: true
+      selector:
+        text:
+          multiline: true
+    author_label:
+      name: Author label
+      selector:
+        text:
+
+create_post_draft:
+  name: Create post draft
+  description: Create an Instagram photo or reel draft in the approval queue.
+  fields:
+    media_url:
+      name: Public HTTPS media URL
+      required: true
+      selector:
+        text:
+    caption:
+      name: Caption
+      selector:
+        text:
+          multiline: true
+    media_type:
+      name: Media type
+      default: IMAGE
+      selector:
+        select:
+          options:
+            - IMAGE
+            - REELS
+
+approve_draft:
+  name: Approve draft
+  description: Approve a pending draft and send/publish it to Instagram.
+  fields:
+    draft_id:
+      name: Draft ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+
+reject_draft:
+  name: Reject draft
+  description: Reject a pending draft so it is not sent.
+  fields:
+    draft_id:
+      name: Draft ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+
+send_dm:
+  name: Send DM directly
+  description: Send an Instagram DM immediately.
+  fields:
+    recipient_id:
+      name: Recipient ID
+      required: true
+      selector:
+        text:
+    text:
+      name: Message text
+      required: true
+      selector:
+        text:
+          multiline: true
+
+reply_comment:
+  name: Reply to comment directly
+  description: Reply to an Instagram comment immediately.
+  fields:
+    comment_id:
+      name: Comment ID
+      required: true
+      selector:
+        text:
+    text:
+      name: Reply text
+      required: true
+      selector:
+        text:
+          multiline: true
+
+publish_post:
+  name: Publish post directly
+  description: Publish an image or reel directly to Instagram.
+  fields:
+    media_url:
+      name: Public HTTPS media URL
+      required: true
+      selector:
+        text:
+    caption:
+      name: Caption
+      selector:
+        text:
+          multiline: true
+    media_type:
+      name: Media type
+      default: IMAGE
+      selector:
+        select:
+          options:
+            - IMAGE
+            - REELS
+
+list_recent_dms:
+  name: List recent DMs
+  description: Return recent Instagram Direct Messages (for AI / scripts).
+  fields:
+    limit:
+      name: Limit
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 100
+    status:
+      name: Status filter
+      selector:
+        select:
+          options:
+            - unread
+            - read
+            - replied
+
+list_recent_comments:
+  name: List recent comments
+  description: Return recent Instagram comments and mentions (for AI / scripts).
+  fields:
+    limit:
+      name: Limit
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 100
+    status:
+      name: Status filter
+      selector:
+        select:
+          options:
+            - unread
+            - read
+            - replied
+
+list_drafts:
+  name: List drafts
+  description: Return pending or historical drafts.
+  fields:
+    limit:
+      name: Limit
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 100
+    status:
+      name: Status filter
+      selector:
+        select:
+          options:
+            - pending
+            - sent
+            - rejected
+            - failed
+
+sync_profile:
+  name: Sync profile
+  description: Refresh Instagram profile metrics from Meta API.
