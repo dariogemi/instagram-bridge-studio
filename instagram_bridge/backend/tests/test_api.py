@@ -24,7 +24,7 @@ class FakeMetaClient(MetaInstagramClient):
         self.comment_replies: list[dict[str, Any]] = []
         self.published: list[dict[str, Any]] = []
 
-    async def get_profile(self, access_token: str) -> dict[str, Any]:
+    async def get_profile(self, access_token: str, ig_user_id: str = "") -> dict[str, Any]:
         return {
             "id": "17841400000000001",
             "user_id": "17841400000000001",

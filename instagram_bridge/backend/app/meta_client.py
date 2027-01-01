@@ -11,11 +11,22 @@ from urllib.parse import urlencode
 import httpx
 
 GRAPH_API_VERSION = "v22.0"
-GRAPH_BASE = f"https://graph.instagram.com/{GRAPH_API_VERSION}"
+IG_GRAPH_BASE = f"https://graph.instagram.com/{GRAPH_API_VERSION}"
+FB_GRAPH_BASE = f"https://graph.facebook.com/{GRAPH_API_VERSION}"
+GRAPH_BASE = IG_GRAPH_BASE
 OAUTH_AUTHORIZE_URL = "https://www.instagram.com/oauth/authorize"
 OAUTH_TOKEN_URL = "https://api.instagram.com/oauth/access_token"
 LONG_LIVED_TOKEN_URL = "https://graph.instagram.com/access_token"
 REFRESH_TOKEN_URL = "https://graph.instagram.com/refresh_access_token"
+
+
+def is_fb_unified_token(access_token: str) -> bool:
+    """Return True for Meta Unified Login / System User tokens (EAA...)."""
+    return access_token.strip().startswith("EAA")
+
+
+def graph_base_for_token(access_token: str) -> str:
+    return FB_GRAPH_BASE if is_fb_unified_token(access_token) else IG_GRAPH_BASE
 
 DEFAULT_SCOPES = [
     "instagram_business_basic",
@@ -150,20 +161,56 @@ class MetaInstagramClient:
             "expires_in": int(resp.get("expires_in", 5184000)),
         }
 
-    async def get_profile(self, access_token: str) -> dict[str, Any]:
+    async def get_profile(
+        self, access_token: str, ig_user_id: str = ""
+    ) -> dict[str, Any]:
+        base = graph_base_for_token(access_token)
+        if is_fb_unified_token(access_token):
+            if ig_user_id:
+                return await self._request(
+                    "GET",
+                    f"{base}/{ig_user_id}",
+                    params={
+                        "fields": "id,username,name,profile_picture_url,followers_count,follows_count,media_count",
+                        "access_token": access_token,
+                    },
+                )
+            # Auto-discover linked Instagram Business account via /me/accounts
+            accounts = await self._request(
+                "GET",
+                f"{base}/me/accounts",
+                params={
+                    "fields": "instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count}",
+                    "access_token": access_token,
+                },
+            )
+            for page in accounts.get("data", []):
+                ig_acct = page.get("instagram_business_account")
+                if isinstance(ig_acct, dict) and ig_acct.get("id"):
+                    return ig_acct
+            raise MetaAPIError(
+                "Could not auto-discover Instagram account ID from Unified Login token; set ig_user_id in settings.",
+                400,
+                accounts,
+            )
+
         return await self._request(
             "GET",
-            f"{GRAPH_BASE}/me",
+            f"{base}/me",
             params={
                 "fields": "id,user_id,username,name,account_type,profile_picture_url,followers_count,follows_count,media_count",
                 "access_token": access_token,
             },
         )
 
-    async def list_media(self, access_token: str, limit: int = 12) -> list[dict[str, Any]]:
+    async def list_media(
+        self, access_token: str, limit: int = 12, ig_user_id: str = ""
+    ) -> list[dict[str, Any]]:
+        base = graph_base_for_token(access_token)
+        target = ig_user_id if (is_fb_unified_token(access_token) and ig_user_id) else "me"
         resp = await self._request(
             "GET",
-            f"{GRAPH_BASE}/me/media",
+            f"{base}/{target}/media",
             params={
                 "fields": "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count",
                 "limit": limit,
@@ -180,9 +227,10 @@ class MetaInstagramClient:
         recipient_id: str,
         text: str,
     ) -> dict[str, Any]:
+        base = graph_base_for_token(access_token)
         return await self._request(
             "POST",
-            f"{GRAPH_BASE}/{ig_user_id}/messages",
+            f"{base}/{ig_user_id}/messages",
             params={"access_token": access_token},
             json_body={
                 "recipient": {"id": recipient_id},
@@ -197,9 +245,10 @@ class MetaInstagramClient:
         comment_id: str,
         text: str,
     ) -> dict[str, Any]:
+        base = graph_base_for_token(access_token)
         return await self._request(
             "POST",
-            f"{GRAPH_BASE}/{comment_id}/replies",
+            f"{base}/{comment_id}/replies",
             params={"access_token": access_token},
             json_body={"message": text},
         )
@@ -213,6 +262,7 @@ class MetaInstagramClient:
         caption: str = "",
         media_type: str = "IMAGE",
     ) -> dict[str, Any]:
+        base = graph_base_for_token(access_token)
         kind = media_type.upper()
         payload: dict[str, Any] = {"caption": caption}
         if kind == "REELS":
@@ -223,7 +273,7 @@ class MetaInstagramClient:
 
         container = await self._request(
             "POST",
-            f"{GRAPH_BASE}/{ig_user_id}/media",
+            f"{base}/{ig_user_id}/media",
             params={"access_token": access_token},
             json_body=payload,
         )
@@ -236,7 +286,7 @@ class MetaInstagramClient:
             for _ in range(15):
                 status_resp = await self._request(
                     "GET",
-                    f"{GRAPH_BASE}/{creation_id}",
+                    f"{base}/{creation_id}",
                     params={"fields": "status_code,status", "access_token": access_token},
                 )
                 code = str(status_resp.get("status_code", "")).upper()
@@ -250,7 +300,7 @@ class MetaInstagramClient:
 
         published = await self._request(
             "POST",
-            f"{GRAPH_BASE}/{ig_user_id}/media_publish",
+            f"{base}/{ig_user_id}/media_publish",
             params={"access_token": access_token},
             json_body={"creation_id": creation_id},
         )

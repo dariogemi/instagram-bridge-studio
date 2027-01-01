@@ -26,6 +26,7 @@ from .meta_client import (
     MetaAPIError,
     MetaInstagramClient,
     build_oauth_authorize_url,
+    is_fb_unified_token,
     verify_webhook_signature,
 )
 
@@ -107,6 +108,8 @@ def create_app(
         token = db.get_setting("access_token")
         if not token:
             return {"refreshed": False, "reason": "no_token"}
+        if is_fb_unified_token(token):
+            return {"refreshed": False, "reason": "system_user_token_never_expires"}
         days = _token_days_remaining()
         if not force and days is not None and days > cfg.auto_refresh_days_threshold:
             return {"refreshed": False, "days_remaining": days}
@@ -368,11 +371,12 @@ def create_app(
         token = db.get_setting("access_token")
         if not token:
             raise HTTPException(status_code=400, detail="Not connected to Instagram.")
+        ig_user_id_saved = db.get_setting("ig_user_id")
         try:
-            profile = await meta.get_profile(token)
+            profile = await meta.get_profile(token, ig_user_id=ig_user_id_saved)
         except MetaAPIError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
-        ig_user_id = str(profile.get("user_id") or profile.get("id") or "")
+        ig_user_id = str(profile.get("user_id") or profile.get("id") or ig_user_id_saved or "")
         if ig_user_id:
             db.set_setting("ig_user_id", ig_user_id)
         if profile.get("username"):
@@ -387,7 +391,9 @@ def create_app(
         if not token:
             return {"items": []}
         try:
-            items = await meta.list_media(token, limit=limit)
+            items = await meta.list_media(
+                token, limit=limit, ig_user_id=db.get_setting("ig_user_id")
+            )
             return {"items": items}
         except MetaAPIError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc

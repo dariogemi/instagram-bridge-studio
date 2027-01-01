@@ -46,6 +46,7 @@ export default function App() {
   const [publicBaseUrl, setPublicBaseUrl] = useState("");
   const [verifyToken, setVerifyToken] = useState("");
   const [manualToken, setManualToken] = useState("");
+  const [igUserId, setIgUserId] = useState("");
 
   // Draft editing
   const [editingDraftId, setEditingDraftId] = useState<number | null>(null);
@@ -86,6 +87,7 @@ export default function App() {
       setAppId(cfg.meta_app_id);
       setPublicBaseUrl(cfg.public_base_url);
       setVerifyToken(cfg.webhook_verify_token);
+      setIgUserId(cfg.ig_user_id);
       setDrafts(dr.items);
       setDms(dmRes.items);
       setComments(cmRes.items);
@@ -113,6 +115,7 @@ export default function App() {
         meta_app_id: appId,
         public_base_url: publicBaseUrl,
         webhook_verify_token: verifyToken,
+        ig_user_id: igUserId,
       };
       if (appSecret.trim()) payload.meta_app_secret = appSecret.trim();
       if (manualToken.trim()) payload.access_token = manualToken.trim();
@@ -433,17 +436,30 @@ export default function App() {
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-xs text-slate-300">
-                    Token manual (opcional, si generaste uno desde Meta Dashboard)
-                  </label>
-                  <input
-                    type="password"
-                    value={manualToken}
-                    onChange={(e) => setManualToken(e.target.value)}
-                    placeholder="IGAA..."
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-                  />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs text-slate-300">
+                      Instagram Account ID (Unified Login)
+                    </label>
+                    <input
+                      value={igUserId}
+                      onChange={(e) => setIgUserId(e.target.value)}
+                      placeholder="17841400373860721"
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-slate-300">
+                      Token manual (IGAA... o EAA... de Meta)
+                    </label>
+                    <input
+                      type="password"
+                      value={manualToken}
+                      onChange={(e) => setManualToken(e.target.value)}
+                      placeholder="EAA... / IGAA..."
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2 pt-2">

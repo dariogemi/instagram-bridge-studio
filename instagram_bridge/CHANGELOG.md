@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Added full support for Meta's **Unified Login System User Access Tokens (`EAA...`)** via `graph.facebook.com/v22.0` alongside `IGAA...` tokens (`graph.instagram.com/v22.0`).
+- Added **Instagram Account ID (`ig_user_id`)** field in Ingress Studio settings UI and auto-discovery fallback via `/me/accounts`.
+- Skipped unnecessary refresh attempts on non-expiring System User tokens.
+
 ## 0.1.0
 
 - Initial release of **Instagram Bridge Studio** (Home Assistant App/Add-on + HACS Custom Integration).
