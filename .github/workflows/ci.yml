@@ -17,6 +17,8 @@ jobs:
         run: pip install -r instagram_bridge/backend/requirements-dev.txt pyyaml
       - name: Run pytest
         working-directory: instagram_bridge/backend
+        env:
+          DATA_DIR: ${{ runner.temp }}/ig_data
         run: pytest -v
       - name: Validate HA manifests & YAML
         run: |

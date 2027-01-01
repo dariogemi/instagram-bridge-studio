@@ -36,8 +36,15 @@ def _load_options(data_dir: Path) -> dict[str, Any]:
 
 
 def load_config() -> AppConfig:
-    data_dir = Path(os.environ.get("DATA_DIR", "/data"))
-    data_dir.mkdir(parents=True, exist_ok=True)
+    raw_data_dir = os.environ.get("DATA_DIR", "/data")
+    data_dir = Path(raw_data_dir)
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+    except PermissionError:
+        import tempfile
+
+        data_dir = Path(tempfile.gettempdir()) / "instagram_bridge_studio"
+        data_dir.mkdir(parents=True, exist_ok=True)
     media_dir = data_dir / "media"
     media_dir.mkdir(parents=True, exist_ok=True)
 
