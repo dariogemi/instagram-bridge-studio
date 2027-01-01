@@ -1,20 +1,72 @@
-# Instagram Bridge Studio para Home Assistant
+<p align="center">
+  <img src="instagram_bridge/logo.png" alt="Instagram Bridge Studio Logo" width="140" />
+</p>
 
-> **English:** See [README.md](README.md)
+<h1 align="center">Instagram Bridge Studio para Home Assistant</h1>
 
-**App (Add-on) + Integración HACS** autohospedada para conectar tu cuenta **Profesional de Instagram (Creador o Empresa)** a Home Assistant usando la **Instagram API with Instagram Login** oficial de Meta — pensada para trabajar con **agentes de IA y aprobación humana (Human-in-the-Loop)**.
+<p align="center">
+  <a href="https://github.com/dariogemi/instagram-bridge-studio/releases"><img src="https://img.shields.io/github/v/release/dariogemi/instagram-bridge-studio?style=flat-square" alt="Release" /></a>
+  <a href="https://github.com/dariogemi/instagram-bridge-studio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dariogemi/instagram-bridge-studio/ci.yml?label=CI&style=flat-square" alt="CI" /></a>
+  <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=flat-square" alt="HACS Custom" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="License: MIT" /></a>
+</p>
 
-## Qué incluye
+<p align="center">
+  <strong>App (Add-on) + Integración HACS autohospedada</strong> para conectar tu cuenta <strong>Profesional de Instagram (Creador o Empresa)</strong> a Home Assistant usando la API oficial de Meta — diseñada para trabajar con <strong>agentes de IA y aprobación humana (Human-in-the-Loop)</strong>.
+</p>
 
-- **API Oficial de Meta (`graph.instagram.com`)**: sin scrapers ni riesgo de baneo, con renovación automática del token de 60 días.
-- **Webhooks en tiempo real**: recibe **DMs**, **comentarios** y **menciones** en SQLite y dispara eventos nativos en Home Assistant (`instagram_studio_dm_received`, `instagram_studio_comment_received`, `instagram_studio_mention_received`).
-- **Cola de Aprobación (Human-in-the-Loop)**: tus agentes de IA redactan borradores de respuestas o publicaciones y **nada se envía sin tu aprobación** desde **Telegram**, **WhatsApp** o la **UI de Ingress**.
-- **Media Staging**: subí fotos o videos locales para servirlos temporalmente por HTTPS y publicarlos como `IMAGE` o `REELS`.
-- **Servidor MCP integrado (`/mcp`)**: listo para conectar con la integración MCP de Home Assistant u OpenCode.
-- **Integración HACS + Blueprint**: sensores de seguidores/pendientes/token, servicios listos para Assist/LLMs y Blueprint de aprobación por Telegram (`blueprints/automation/instagram_studio/ai_draft_approval.yaml`).
+<p align="center">
+  🇺🇸 <strong>English:</strong> See <a href="README.md">README.md</a> · 📖 <strong>Guía completa Meta + NGINX:</strong> <a href="instagram_bridge/DOCS.md">DOCS.md</a>
+</p>
 
-## Instalación
+---
 
-1. **App (Add-on)**: Agregá `https://github.com/dariogemi/instagram-bridge-studio` como repositorio en la tienda de Apps de Home Assistant e instalá **Instagram Bridge Studio**.
-2. **HACS**: Agregá el mismo repositorio en HACS como **Integración**, instalá **Instagram Bridge Studio**, reiniciá HA y agregá la integración apuntando a `http://local-instagram-bridge:8785`.
-3. Seguí la guía de 5 minutos en [instagram_bridge/DOCS.md](instagram_bridge/DOCS.md) para vincular tu Meta App.
+## ¿Qué incluye?
+
+| Función | Detalle |
+| --- | --- |
+| **API Oficial de Meta (`v22.0`)** | Sin scrapers ni riesgo de bloqueo. Soporta **tokens de Meta Unified Login (`EAA...`, no caducan nunca)** vía `graph.facebook.com` y tokens **Instagram Login (`IGAA...`)** con auto-renovación cada 60 días. |
+| **Webhooks en tiempo real** | Recibe **DMs**, **comentarios** y **menciones** validando firma `X-Hub-Signature-256`, los guarda en SQLite y dispara eventos nativos en Home Assistant. |
+| **Cola de Aprobación (Human-in-the-Loop)** | Tus LLMs (`OpenAI`, `Gemini`, `DeepSeek`, `OpenRouter`, `FreeLLMAPI`, `OpenCode`) generan borradores y **nada se envía ni publica sin tu OK** desde **Telegram**, **WhatsApp** o la **UI de Ingress**. |
+| **Media Staging local** | Subí fotos o videos locales (o snapshots de cámaras) y obtené URLs HTTPS temporales firmadas para publicar `IMAGE` o `REELS`. |
+| **Servidor MCP integrado (`/mcp`)** | Endpoint JSON-RPC 2.0 Streamable HTTP con 9 herramientas listas para tus agentes de IA. |
+| **UI Web en Ingress** | Panel oscuro en la barra lateral de HA: asistente de conexión, Inbox, Cola de Aprobación, Publicador y Logs/MCP. |
+| **Integración HACS + Blueprint** | Sensores de seguidores/DMs/borradores, 12 servicios para Assist/LLMs y Blueprint de aprobación con botones `[✅ Aprobar]` / `[❌ Rechazar]` en Telegram. |
+
+---
+
+## Instalación rápida
+
+### 1. Instalar la App (Add-on) en Home Assistant
+1. Andá a **Ajustes → Apps → Tienda de Apps → ⋮ Repositorios**.
+2. Agregá `https://github.com/dariogemi/instagram-bridge-studio`.
+3. Instalá **Instagram Bridge Studio**, activá **Mostrar en la barra lateral** e inicialo.
+4. Anotá el **Hostname** interno que aparece en su pestaña **Info** (ej. `5d8787e7-instagram-bridge`).
+
+### 2. Instalar la integración en HACS
+1. En **HACS → ⋮ Repositorios personalizados**, agregá `https://github.com/dariogemi/instagram-bridge-studio` (Categoría: **Integración**).
+2. Descargá **Instagram Bridge Studio** y reiniciá Home Assistant.
+3. En **Ajustes → Dispositivos y servicios → Añadir integración → Instagram Bridge Studio**, ingresá `http://<HOSTNAME_ADDON>:8785`.
+
+### 3. Conectar tu Meta App y NGINX
+Seguí la guía paso a paso probada en [instagram_bridge/DOCS.md](instagram_bridge/DOCS.md):
+- Crear la app gratuita en Meta Developers (*Administrar mensajes y contenido en Instagram*).
+- Activar los 4 permisos (`instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`, `instagram_business_content_publish`).
+- Aceptar la invitación de Evaluador desde **`https://www.instagram.com/accounts/manage_access/`** *(en la app móvil de Instagram suele estar oculta la pestaña Invitaciones de prueba)*.
+- Crear la configuración de **Unified Login** (token de usuario del sistema que **no caduca nunca**).
+- Rutear solo `/webhook/instagram`, `/api/oauth/callback` y `/public/media/` por tu **NGINX Home Assistant SSL proxy** sin abrir puertos nuevos en el router.
+
+---
+
+## Blueprint de aprobación con IA por Telegram
+
+Importalo directo en Home Assistant (**Ajustes → Automatizaciones y escenas → Blueprints → Importar Blueprint**):
+```text
+https://raw.githubusercontent.com/dariogemi/instagram-bridge-studio/main/blueprints/automation/instagram_studio/ai_draft_approval.yaml
+```
+
+---
+
+## Licencia
+
+MIT © [Dario Gemi](https://github.com/dariogemi)
