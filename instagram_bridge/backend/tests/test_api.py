@@ -35,6 +35,11 @@ class FakeMetaClient(MetaInstagramClient):
             "media_count": 42,
         }
 
+    async def get_user_profile(
+        self, access_token: str, user_id: str
+    ) -> dict[str, Any]:
+        return {"id": user_id, "name": "Laura Perez", "username": "lauraperez"}
+
     async def send_dm(
         self,
         *,
@@ -122,7 +127,11 @@ def test_webhook_verification_and_signed_events(tmp_path: Path) -> None:
     with client:
         client.put(
             "/api/settings",
-            json={"meta_app_secret": "secret_key", "webhook_verify_token": "tok_abc"},
+            json={
+                "meta_app_secret": "secret_key",
+                "webhook_verify_token": "tok_abc",
+                "access_token": "EAA_TEST",
+            },
         )
         # Challenge OK
         r = client.get(
@@ -181,7 +190,9 @@ def test_webhook_verification_and_signed_events(tmp_path: Path) -> None:
         )
         assert ok.status_code == 200
         assert ok.json()["processed"] == {"dms": 1, "comments": 1, "mentions": 0}
-        assert len(client.get("/api/dms").json()["items"]) == 1
+        dms = client.get("/api/dms").json()["items"]
+        assert len(dms) == 1
+        assert dms[0]["sender_username"] == "Laura Perez (@lauraperez)"
         assert len(client.get("/api/comments").json()["items"]) == 1
 
 

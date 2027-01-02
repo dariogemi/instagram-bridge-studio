@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Automatically resolve numeric Instagram sender IDs (IGSIDs) to real display name & `@username` via Meta Graph API with local SQLite caching (`ig_users`), including automatic backfill for existing DMs in Inbox and `sender_username` in HA `instagram_studio_dm_received` events.
+
 ## 0.1.2
 
 - Added native **Instagram Stories (`STORIES`)** publishing support across Meta client, Ingress UI, HACS services, and MCP tools.

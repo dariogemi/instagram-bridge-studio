@@ -203,6 +203,20 @@ class MetaInstagramClient:
             },
         )
 
+    async def get_user_profile(
+        self, access_token: str, user_id: str
+    ) -> dict[str, Any]:
+        """Resolve an Instagram-scoped user ID (IGSID) to username & display name."""
+        base = graph_base_for_token(access_token)
+        return await self._request(
+            "GET",
+            f"{base}/{user_id}",
+            params={
+                "fields": "name,username,profile_pic",
+                "access_token": access_token,
+            },
+        )
+
     async def list_media(
         self, access_token: str, limit: int = 12, ig_user_id: str = ""
     ) -> list[dict[str, Any]]:

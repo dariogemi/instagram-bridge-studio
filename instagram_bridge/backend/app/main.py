@@ -178,6 +178,31 @@ def create_app(
                     return JSONResponse({"detail": "Invalid or missing API key"}, status_code=401)
         return await call_next(request)
 
+    async def _resolve_ig_user(user_id: str) -> dict[str, str]:
+        """Resolve an Instagram-scoped ID to {username, name, label} with SQLite caching."""
+        if not user_id:
+            return {"username": "", "name": "", "label": ""}
+        cached = db.get_cached_user(user_id)
+        if cached and (cached.get("username") or cached.get("name")):
+            u = cached.get("username", "")
+            n = cached.get("name", "")
+            label = f"{n} (@{u})" if (n and u) else (f"@{u}" if u else n)
+            return {"username": u, "name": n, "label": label}
+        token = db.get_setting("access_token")
+        if not token:
+            return {"username": "", "name": "", "label": user_id}
+        try:
+            prof = await meta.get_user_profile(token, user_id)
+            u = str(prof.get("username", "")).strip()
+            n = str(prof.get("name", "")).strip()
+            pic = str(prof.get("profile_pic", "")).strip()
+            db.upsert_cached_user(user_id=user_id, username=u, name=n, profile_pic=pic)
+            label = f"{n} (@{u})" if (n and u) else (f"@{u}" if u else (n or user_id))
+            return {"username": u, "name": n, "label": label}
+        except Exception as exc:
+            logger.debug("Could not resolve IG user %s: %s", user_id, exc)
+            return {"username": "", "name": "", "label": user_id}
+
     def _build_status() -> dict[str, Any]:
         counts = db.get_counts()
         token = db.get_setting("access_token")
@@ -454,9 +479,12 @@ def create_app(
                 media_url = ""
                 if attachments and isinstance(attachments[0], dict):
                     media_url = str((attachments[0].get("payload") or {}).get("url", ""))
+                resolved = await _resolve_ig_user(sender_id)
+                sender_label = resolved["label"] if resolved["label"] != sender_id else ""
                 saved = db.add_dm(
                     external_id=str(message.get("mid", "")) or None,
                     sender_id=sender_id,
+                    sender_username=sender_label,
                     recipient_id=recipient_id,
                     direction="inbound",
                     text=text,
@@ -471,6 +499,8 @@ def create_app(
                         "dm_id": saved["id"],
                         "external_id": saved["external_id"],
                         "sender_id": sender_id,
+                        "sender_username": sender_label or sender_id,
+                        "sender_name": resolved["name"],
                         "text": text,
                         "media_url": media_url,
                     },
@@ -534,7 +564,19 @@ def create_app(
         limit: int = Query(default=50, ge=1, le=200),
         status_filter: str | None = Query(default=None, alias="status"),
     ) -> dict[str, Any]:
-        return {"items": db.list_dms(limit=limit, status=status_filter)}
+        items = db.list_dms(limit=limit, status=status_filter)
+        # Backfill missing usernames for older DMs that only stored numeric IGSIDs
+        unresolved_ids: list[str] = []
+        for item in items:
+            sid = str(item.get("sender_id", ""))
+            uname = str(item.get("sender_username", ""))
+            if sid and (not uname or uname == sid) and sid not in unresolved_ids:
+                unresolved_ids.append(sid)
+        for sid in unresolved_ids[:10]:
+            await _resolve_ig_user(sid)
+        if unresolved_ids:
+            items = db.list_dms(limit=limit, status=status_filter)
+        return {"items": items}
 
     @app.patch("/api/dms/{dm_id}")
     async def patch_dm(dm_id: int, body: StatusPatch) -> dict[str, Any]:

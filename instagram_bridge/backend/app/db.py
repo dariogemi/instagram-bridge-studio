@@ -103,6 +103,14 @@ class Database:
                 details_json TEXT DEFAULT '{}',
                 created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS ig_users (
+                user_id TEXT PRIMARY KEY,
+                username TEXT DEFAULT '',
+                name TEXT DEFAULT '',
+                profile_pic TEXT DEFAULT '',
+                updated_at TEXT NOT NULL
+            );
             """
         )
         self._conn.commit()
@@ -135,6 +143,53 @@ class Database:
         with self._lock:
             rows = self._conn.execute("SELECT key, value FROM settings").fetchall()
             return {str(r["key"]): str(r["value"]) for r in rows}
+
+    # -- Cached Instagram User Profiles (IGSID -> @username / name) --
+
+    def get_cached_user(self, user_id: str) -> dict[str, str] | None:
+        if not user_id:
+            return None
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT user_id, username, name, profile_pic FROM ig_users WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def upsert_cached_user(
+        self,
+        *,
+        user_id: str,
+        username: str = "",
+        name: str = "",
+        profile_pic: str = "",
+    ) -> dict[str, str]:
+        now = utc_now_iso()
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO ig_users (user_id, username, name, profile_pic, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    username = COALESCE(NULLIF(excluded.username, ''), ig_users.username),
+                    name = COALESCE(NULLIF(excluded.name, ''), ig_users.name),
+                    profile_pic = COALESCE(NULLIF(excluded.profile_pic, ''), ig_users.profile_pic),
+                    updated_at = excluded.updated_at
+                """,
+                (user_id, username, name, profile_pic, now),
+            )
+            if username or name:
+                label = f"{name} (@{username})" if (name and username) else (f"@{username}" if username else name)
+                self._conn.execute(
+                    "UPDATE dm_messages SET sender_username = ? WHERE sender_id = ? AND (sender_username = '' OR sender_username = sender_id)",
+                    (label, user_id),
+                )
+                self._conn.execute(
+                    "UPDATE comments SET author_username = ? WHERE author_id = ? AND (author_username = '' OR author_username = author_id)",
+                    (username or name, user_id),
+                )
+            self._conn.commit()
+            return self.get_cached_user(user_id) or {"user_id": user_id, "username": username, "name": name, "profile_pic": profile_pic}
 
     # -- DMs --
 
