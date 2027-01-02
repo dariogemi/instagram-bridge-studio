@@ -228,6 +228,39 @@ def create_app(
             "counts": counts,
         }
 
+    def _stage_local_media_if_needed(media_url: str) -> str:
+        """If media_url is a local /config or /share path, convert PNG->JPEG and stage it via /public/media/."""
+        raw = media_url.strip()
+        if not (raw.startswith("/config/") or raw.startswith("/share/")):
+            return raw
+        src = Path(raw)
+        if not src.is_file():
+            raise HTTPException(status_code=404, detail=f"Local media file not found: {raw}")
+        token = secrets.token_urlsafe(18)
+        if src.suffix.lower() in (".png", ".webp", ".bmp"):
+            from PIL import Image
+
+            safe_name = f"{src.stem}.jpg"
+            dest = cfg.media_dir / f"{token}_{safe_name}"
+            with Image.open(src) as im:
+                im.convert("RGB").save(dest, format="JPEG", quality=95, optimize=True)
+            content_type = "image/jpeg"
+        else:
+            safe_name = src.name.replace(" ", "_")
+            dest = cfg.media_dir / f"{token}_{safe_name}"
+            dest.write_bytes(src.read_bytes())
+            content_type = mimetypes.guess_type(safe_name)[0] or "application/octet-stream"
+
+        db.add_staged_media(
+            token=token,
+            filename=safe_name,
+            content_type=content_type,
+            file_path=str(dest),
+        )
+        public_url = _public_base_url()
+        rel_path = f"/public/media/{token}/{safe_name}"
+        return f"{public_url}{rel_path}" if public_url else rel_path
+
     async def _execute_draft(draft: dict[str, Any]) -> dict[str, Any]:
         token = db.get_setting("access_token")
         ig_user_id = db.get_setting("ig_user_id")
@@ -266,10 +299,11 @@ def create_app(
             elif kind == "post":
                 if not draft["media_url"]:
                     raise HTTPException(status_code=400, detail="Post draft requires media_url.")
+                final_media_url = _stage_local_media_if_needed(draft["media_url"])
                 res = await meta.publish_media(
                     access_token=token,
                     ig_user_id=ig_user_id,
-                    media_url=draft["media_url"],
+                    media_url=final_media_url,
                     caption=draft["text"],
                     media_type=draft["media_type"] or "IMAGE",
                 )

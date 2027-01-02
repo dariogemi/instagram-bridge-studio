@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Added automatic local `/config/` and `/share/` media staging with transparent PNG/WebP-to-JPEG (95% quality) conversion when publishing Instagram Stories, Posts, or Reels — enabling direct publishing of high-res graphics (e.g. Astralis Studio 9:16 editorial Stories) straight from `/config/www/...`.
+
 ## 0.1.3
 
 - Automatically resolve numeric Instagram sender IDs (IGSIDs) to real display name & `@username` via Meta Graph API with local SQLite caching (`ig_users`), including automatic backfill for existing DMs in Inbox and `sender_username` in HA `instagram_studio_dm_received` events.
