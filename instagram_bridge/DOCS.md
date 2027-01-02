@@ -89,8 +89,9 @@ Replace `<ADDON_HOSTNAME>` with the Hostname shown on the Instagram Bridge Studi
 
 ---
 
-## 4. Connect HACS, AI Agents (MCP) & Telegram Approval Blueprint
+## 4. Connect HACS, AI Agents (MCP) & Notifications
 
 - **HACS Integration**: Add `https://github.com/dariogemi/instagram-bridge-studio` in HACS → download **Instagram Bridge Studio** → restart HA → add the integration with `http://<ADDON_HOSTNAME>:8785`.
-- **MCP Endpoint**: Point your MCP client / OpenCode to `http://<ADDON_HOSTNAME>:8785/mcp`.
-- **Telegram AI Approval Blueprint**: Import `https://raw.githubusercontent.com/dariogemi/instagram-bridge-studio/main/blueprints/automation/instagram_studio/ai_draft_approval.yaml`.
+- **MCP Endpoint**: Add Home Assistant's **Model Context Protocol Client (`mcp`)** integration pointing to `http://<ADDON_HOSTNAME>:8785/mcp` (exposes 10 tools including `instagram_publish_story_card` and `instagram_create_post_draft`).
+- **Publishing Stories & Local `/config/www/...` Graphics**: Call `instagram_studio.publish_post` with `media_type: "STORIES"` and either a public HTTPS URL or a local `/config/www/...` path (PNG/WebP images are automatically converted to 95% JPEG and served over `/public/media/`).
+- **Telegram AI Approval Blueprint**: Import `https://raw.githubusercontent.com/dariogemi/instagram-bridge-studio/main/blueprints/automation/instagram_studio/ai_draft_approval.yaml` (or forward `instagram_studio_dm_received`, `instagram_studio_comment_received`, and `instagram_studio_mention_received` events to **WhatsApp Bridge Studio**).

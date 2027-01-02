@@ -28,10 +28,11 @@ Until now, Home Assistant only had basic follower-counter scrapers for Instagram
 | Capability | Details |
 | --- | --- |
 | **Official Meta API (`v22.0`)** | Supports both **Meta Unified Login System User tokens (`EAA...`, never expire)** via `graph.facebook.com` and **Instagram Login tokens (`IGAA...`)** via `graph.instagram.com` with automatic 60-day refresh. |
-| **Real-Time Webhooks** | Receives **DMs**, **Comments**, and **Mentions** with `X-Hub-Signature-256` verification, persists them in SQLite, and fires native Home Assistant events. |
-| **Human-in-the-Loop Approval Queue** | Your LLMs (`OpenAI`, `Gemini`, `DeepSeek`, `OpenRouter`, `FreeLLMAPI`, `OpenCode`) create pending drafts — **nothing is sent or published** until you approve via **Telegram**, **WhatsApp**, or the **Ingress Studio UI**. |
-| **Local Media Staging** | Upload local images/videos (or HA camera snapshots) and get temporary signed HTTPS URLs ready for Meta's `IMAGE` and `REELS` publishing API. |
-| **Built-in MCP Server (`/mcp`)** | Streamable HTTP JSON-RPC 2.0 endpoint exposing 9 Instagram tools directly to AI agents. |
+| **Real-Time Webhooks + `@username` Resolution** | Receives **DMs**, **Comments**, and **Mentions** with `X-Hub-Signature-256` verification, automatically resolves numeric Instagram sender IDs (IGSIDs) to real display names & `@usernames` (cached in SQLite with automatic backfill), and fires native Home Assistant events. |
+| **Human-in-the-Loop Approval Queue** | Your LLMs (`OpenAI`, `Gemini`, `DeepSeek`, `OpenRouter`, `FreeLLMAPI`, `OpenCode`) create pending drafts — **nothing is sent or published** until you approve via **Telegram**, **WhatsApp Bridge Studio**, or the **Ingress Studio UI**. |
+| **Local Media Staging & PNG→JPEG Conversion** | Upload local files or pass `/config/www/...` / `/share/...` paths directly when publishing **Posts (`IMAGE`)**, **Reels (`REELS`)**, or **Stories (`STORIES`)** — PNG/WebP graphics are automatically converted to high-quality 95% JPEG and served over temporary signed HTTPS URLs. |
+| **Built-in 9:16 Story Card Renderer** | Render 1080×1920 vertical Story cards (`cosmic`, `sunset`, `emerald`, `obsidian` themes) from text via REST API, HACS service (`publish_story_card`), or MCP tool (`instagram_publish_story_card`). |
+| **Built-in MCP Server (`/mcp`)** | Streamable HTTP JSON-RPC 2.0 endpoint exposing 10 Instagram tools directly to AI agents (compatible with Home Assistant's native **Model Context Protocol Client** integration). |
 | **Ingress Web UI** | Dark glassmorphic studio right inside your Home Assistant sidebar: Setup wizard, Inbox, Approval Queue, Publisher, and Activity/MCP logs. |
 | **HACS Integration + Blueprint** | Native HA sensors, connectivity binary sensor, 12 Assist-ready services, and a ready-to-import Telegram `[✅ Approve]` / `[❌ Reject]` Blueprint. |
 
@@ -82,11 +83,11 @@ Follow the tested 5-minute walkthrough in [instagram_bridge/DOCS.md](instagram_b
 ### Services (Assist & Automation Ready)
 - **Human-in-the-Loop:** `create_dm_draft`, `create_comment_reply_draft`, `create_post_draft`, `approve_draft`, `reject_draft`
 - **Read Context (`SupportsResponse.ONLY`):** `list_recent_dms`, `list_recent_comments`, `list_drafts`
-- **Direct Actions:** `send_dm`, `reply_comment`, `publish_post`, `sync_profile`
+- **Direct Actions:** `send_dm`, `reply_comment`, `publish_post` (supports `IMAGE`, `REELS`, `STORIES`, plus direct `/config/www/...` paths with PNG→JPEG auto-conversion), `publish_story_card`, `sync_profile`
 
 ### Built-in MCP Server (`/mcp`)
-Point your MCP-compatible AI agent to `http://<ADDON_HOSTNAME>:8785/mcp` to expose:
-`instagram_get_status`, `instagram_list_dms`, `instagram_list_comments`, `instagram_list_drafts`, `instagram_create_dm_draft`, `instagram_create_comment_reply_draft`, `instagram_create_post_draft`, `instagram_approve_draft`, `instagram_reject_draft`.
+Point Home Assistant's **Model Context Protocol Client (`mcp`)** integration or OpenCode to `http://<ADDON_HOSTNAME>:8785/mcp` to expose:
+`instagram_get_status`, `instagram_list_dms`, `instagram_list_comments`, `instagram_list_drafts`, `instagram_create_dm_draft`, `instagram_create_comment_reply_draft`, `instagram_create_post_draft`, `instagram_publish_story_card`, `instagram_approve_draft`, `instagram_reject_draft`.
 
 ### Telegram AI Approval Blueprint
 Import directly in Home Assistant (**Settings → Automations & Scenes → Blueprints → Import Blueprint**):

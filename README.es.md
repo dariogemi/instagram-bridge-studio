@@ -26,10 +26,11 @@
 | Función | Detalle |
 | --- | --- |
 | **API Oficial de Meta (`v22.0`)** | Sin scrapers ni riesgo de bloqueo. Soporta **tokens de Meta Unified Login (`EAA...`, no caducan nunca)** vía `graph.facebook.com` y tokens **Instagram Login (`IGAA...`)** con auto-renovación cada 60 días. |
-| **Webhooks en tiempo real** | Recibe **DMs**, **comentarios** y **menciones** validando firma `X-Hub-Signature-256`, los guarda en SQLite y dispara eventos nativos en Home Assistant. |
-| **Cola de Aprobación (Human-in-the-Loop)** | Tus LLMs (`OpenAI`, `Gemini`, `DeepSeek`, `OpenRouter`, `FreeLLMAPI`, `OpenCode`) generan borradores y **nada se envía ni publica sin tu OK** desde **Telegram**, **WhatsApp** o la **UI de Ingress**. |
-| **Media Staging local** | Subí fotos o videos locales (o snapshots de cámaras) y obtené URLs HTTPS temporales firmadas para publicar `IMAGE` o `REELS`. |
-| **Servidor MCP integrado (`/mcp`)** | Endpoint JSON-RPC 2.0 Streamable HTTP con 9 herramientas listas para tus agentes de IA. |
+| **Webhooks en tiempo real + Resolución de `@usuario`** | Recibe **DMs**, **comentarios** y **menciones** validando firma `X-Hub-Signature-256`, resuelve automáticamente los IDs numéricos de Instagram (IGSID) a **Nombre y `@usuario` reales** (con caché en SQLite y backfill de DMs previos) y dispara eventos nativos en HA. |
+| **Cola de Aprobación (Human-in-the-Loop)** | Tus LLMs (`OpenAI`, `Gemini`, `DeepSeek`, `OpenRouter`, `FreeLLMAPI`, `OpenCode`) generan borradores y **nada se envía ni publica sin tu OK** desde **Telegram**, **WhatsApp Bridge Studio** o la **UI de Ingress**. |
+| **Media Staging local y conversión PNG→JPEG** | Subí fotos/videos o pasá rutas directas de `/config/www/...` o `/share/...` al publicar **Posts (`IMAGE`)**, **Reels (`REELS`)** o **Historias (`STORIES`)** — convierte automáticamente PNG/WebP a JPEG al 95% y los sirve por HTTPS temporal. |
+| **Generador de placas 9:16 integrado** | Renderiza tarjetas verticales 1080×1920 (`cosmic`, `sunset`, `emerald`, `obsidian`) desde texto vía API REST, servicio HACS (`publish_story_card`) o herramienta MCP (`instagram_publish_story_card`). |
+| **Servidor MCP integrado (`/mcp`)** | Endpoint JSON-RPC 2.0 Streamable HTTP con 10 herramientas listas para la integración nativa **Model Context Protocol Client** de Home Assistant u OpenCode. |
 | **UI Web en Ingress** | Panel oscuro en la barra lateral de HA: asistente de conexión, Inbox, Cola de Aprobación, Publicador y Logs/MCP. |
 | **Integración HACS + Blueprint** | Sensores de seguidores/DMs/borradores, 12 servicios para Assist/LLMs y Blueprint de aprobación con botones `[✅ Aprobar]` / `[❌ Rechazar]` en Telegram. |
 
